@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Stranger Things - Video Player</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/js/all.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, sans-serif;
+            background: #000;
+            color: #fff;
+            overflow-x: hidden;
+        }
+
+        /* Stranger Things Background Effect */
+        .background {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(ellipse at center, rgba(139, 0, 0, 0.3) 0%, transparent 50%),
+                linear-gradient(180deg, #000 0%, #1a0000 50%, #000 100%);
+            z-index: -1;
+        }
+
+        .noise {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.03;
+            z-index: -1;
+            background-image: url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="300" height="300"><filter id="noise"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="4" /></filter><rect width="100%" height="100%" filter="url(%23noise)" /></svg>');
+            animation: noise 0.2s infinite;
+        }
+
+        @keyframes noise {
+            0%, 100% { transform: translate(0, 0); }
+            10% { transform: translate(-5%, -5%); }
+            20% { transform: translate(-10%, 5%); }
+            30% { transform: translate(5%, -10%); }
+            40% { transform: translate(-5%, 15%); }
+            50% { transform: translate(-10%, 5%); }
+            60% { transform: translate(15%, 0); }
+            70% { transform: translate(0, 10%); }
+            80% { transform: translate(-15%, 0); }
+            90% { transform: translate(10%, 5%); }
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .st-logo {
+            text-align: center;
+            margin: 20px 0 40px;
+            font-size: 48px;
+            font-weight: 700;
+            letter-spacing: 8px;
+            color: #ff0000;
+            text-shadow: 
+                0 0 10px #ff0000,
+                0 0 20px #ff0000,
+                0 0 30px #ff0000,
+                0 0 40px #8b0000,
+                0 0 70px #8b0000,
+                0 0 80px #8b0000,
+                2px 2px 2px rgba(0,0,0,0.8);
+            animation: flicker 3s infinite alternate;
+        }
+
+        @keyframes flicker {
+            0%, 18%, 22%, 25%, 53%, 57%, 100% {
+                text-shadow: 
+                    0 0 10px #ff0000,
+                    0 0 20px #ff0000,
+                    0 0 30px #ff0000,
+                    0 0 40px #8b0000,
+                    0 0 70px #8b0000,
+                    0 0 80px #8b0000,
+                    2px 2px 2px rgba(0,0,0,0.8);
+            }
+            20%, 24%, 55% {
+                text-shadow: none;
+            }
+        }
+
+        .player-wrapper {
+            background: linear-gradient(145deg, #1a1a1a, #0a0a0a);
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: 
+                0 0 50px rgba(255, 0, 0, 0.3),
+                0 20px 60px rgba(0, 0, 0, 0.8),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(139, 0, 0, 0.5);
+        }
+
+        .video-container {
+            position: relative;
+            width: 100%;
+            background: #000;
+            aspect-ratio: 16/9;
+        }
+
+        .video-container iframe {
+            width: 100%;
+            height: 100%;
+            border: none;
+            display: block;
+        }
+
+        /* Loading Spinner */
+        .loading {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            z-index: 10;
+        }
+
+        .spinner {
+            width: 60px;
+            height: 60px;
+            border: 4px solid rgba(255, 0, 0, 0.2);
+            border-top: 4px solid #ff0000;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Episode Info */
+        .episode-info {
+            padding: 30px;
+            background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
+            border-top: 1px solid rgba(139, 0, 0, 0.3);
+        }
+
+        .episode-title {
+            font-size: 32px;
+            font-weight: 700;
+            color: #ff0000;
+            margin-bottom: 10px;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+        }
+
+        .episode-description {
+            font-size: 16px;
+            color: #ccc;
+            line-height: 1.6;
+            margin-bottom: 20px;
+        }
+
+        .episode-meta {
+            display: flex;
+            gap: 20px;
+            flex-wrap: wrap;
+            font-size: 14px;
+            color: #999;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .meta-item i {
+            color: #ff0000;
+        }
+
+        .quality-badge {
+            background: linear-gradient(135deg, #ff0000, #8b0000);
+            color: #fff;
+            padding: 4px 12px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 700;
+            box-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+        }
+
+        .error-message {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            background: rgba(139, 0, 0, 0.9);
+            padding: 20px 30px;
+            border-radius: 8px;
+            border: 1px solid #ff0000;
+            text-align: center;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.5);
+            z-index: 10;
+            max-width: 80%;
+        }
+
+        .error-message i {
+            font-size: 32px;
+            margin-bottom: 10px;
+            display: block;
+        }
+
+        .url-input-section {
+            display: none;
+            background: linear-gradient(145deg, #1a1a1a, #0d0d0d);
+            border: 1px solid rgba(139, 0, 0, 0.5);
+            border-radius: 12px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.2);
+        }
+
+        .url-input-section h2 {
+            color: #ff0000;
+            font-size: 24px;
+            margin-bottom: 15px;
+            text-shadow: 0 0 10px rgba(255, 0, 0, 0.5);
+        }
+
+        .url-input-section p {
+            color: #ccc;
+            margin-bottom: 20px;
+            font-size: 14px;
+        }
+
+        .input-group {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
+        .url-input {
+            flex: 1;
+            background: rgba(255, 255, 255, 0.05);
+            border: 1px solid rgba(255, 0, 0, 0.3);
+            color: #fff;
+            padding: 12px 15px;
+            border-radius: 6px;
+            font-size: 14px;
+            transition: all 0.3s;
+        }
+
+        .url-input:focus {
+            outline: none;
+            border-color: #ff0000;
+            box-shadow: 0 0 15px rgba(255, 0, 0, 0.3);
+            background: rgba(255, 255, 255, 0.08);
+        }
+
+        .load-btn {
+            background: linear-gradient(135deg, #ff0000, #8b0000);
+            border: none;
+            color: #fff;
+            padding: 12px 30px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-weight: 700;
+            font-size: 14px;
+            transition: all 0.3s;
+            box-shadow: 0 0 20px rgba(255, 0, 0, 0.3);
+        }
+
+        .load-btn:hover {
+            box-shadow: 0 0 30px rgba(255, 0, 0, 0.6);
+            transform: translateY(-2px);
+        }
+
+        .load-btn:active {
+            transform: translateY(0);
+        }
+
+        .example-text {
+            color: #999;
+            font-size: 12px;
+            font-style: italic;
+        }
+
+        @media (max-width: 768px) {
+            .st-logo {
+                font-size: 32px;
+                letter-spacing: 4px;
+            }
+
+            .episode-title {
+                font-size: 24px;
+            }
+
+            .input-group {
+                flex-direction: column;
+            }
+
+            .url-input-section {
+                display: none;
+                padding: 20px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="background"></div>
+    <div class="noise"></div>
+
+    <div class="container">
+        <div class="st-logo">STRANGER THINGS</div>
+
+        <div class="url-input-section">
+            <h2><i class="fas fa-link"></i> Load Video</h2>
+            <p>Paste your Google Drive video URL below or load from JSON data</p>
+            <div class="input-group">
+                <input 
+                    type="text" 
+                    id="urlInput" 
+                    class="url-input" 
+                    placeholder="https://drive.google.com/file/d/YOUR_FILE_ID/view"
+                >
+                <button class="load-btn" onclick="loadVideoFromInput()">
+                    <i class="fas fa-play"></i> Load Video
+                </button>
+            </div>
+            <p class="example-text">Example: https://drive.google.com/file/d/1ABC123xyz/view</p>
+        </div>
+
+        <div class="player-wrapper">
+            <div class="video-container" id="videoContainer">
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                </div>
+                <div class="error-message" id="errorMessage" style="display: none;">
+                    <i class="fas fa-exclamation-triangle"></i>
+                    <p>Please enter a valid Google Drive video URL above.</p>
+                </div>
+            </div>
+
+            <div class="episode-info">
+                <h1 class="episode-title" id="episodeTitle">Ready to Play</h1>
+                <p class="episode-description" id="episodeDescription">
+                    Enter a Google Drive video URL above or load an episode from your JSON file using the ?episode parameter.
+                </p>
+                <div class="episode-meta">
+                    <div class="meta-item">
+                        <i class="fas fa-clock"></i>
+                        <span id="episodeDuration">--:--</span>
+                    </div>
+                    <div class="meta-item">
+                        <i class="fas fa-calendar"></i>
+                        <span id="episodeDate">Season 1</span>
+                    </div>
+                    <div class="meta-item">
+                        <span class="quality-badge">HD</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const videoContainer = document.getElementById('videoContainer');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const urlInput = document.getElementById('urlInput');
+
+        // Extract Google Drive file ID from URL
+        function extractGDriveId(url) {
+            // Match /d/FILE_ID/ pattern
+            let match = url.match(/\/d\/([a-zA-Z0-9_-]+)/);
+            if (match) return match[1];
+            
+            // Match id=FILE_ID pattern
+            match = url.match(/id=([a-zA-Z0-9_-]+)/);
+            if (match) return match[1];
+            
+            // Match /file/d/FILE_ID pattern
+            match = url.match(/\/file\/d\/([a-zA-Z0-9_-]+)/);
+            if (match) return match[1];
+            
+            return null;
+        }
+
+        // Create Google Drive embed iframe
+        function createEmbedIframe(fileId) {
+            return `<iframe src="https://drive.google.com/file/d/${fileId}/preview" allow="autoplay" allowfullscreen></iframe>`;
+        }
+
+        // Load video from input
+        function loadVideoFromInput() {
+            const url = urlInput.value.trim();
+            if (!url) {
+                showError('Please enter a Google Drive URL');
+                return;
+            }
+
+            const fileId = extractGDriveId(url);
+            if (!fileId) {
+                showError('Invalid Google Drive URL. Please check and try again.');
+                return;
+            }
+
+            loadVideo(fileId, 'Video Loaded', 'Enjoy watching!');
+        }
+
+        // Load video
+        function loadVideo(fileId, title, description) {
+            loading.style.display = 'block';
+            errorMessage.style.display = 'none';
+            
+            const iframe = createEmbedIframe(fileId);
+            videoContainer.innerHTML = iframe;
+            
+            document.getElementById('episodeTitle').textContent = title;
+            document.getElementById('episodeDescription').textContent = description;
+            
+            setTimeout(() => {
+                loading.style.display = 'none';
+            }, 1000);
+        }
+
+        // Show error
+        function showError(message) {
+            errorMessage.querySelector('p').textContent = message;
+            errorMessage.style.display = 'block';
+            loading.style.display = 'none';
+        }
+
+        // Load from JSON or URL parameter
+        async function loadFromParams() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const directUrl = urlParams.get('url');
+            const episodeId = urlParams.get('episode');
+
+            if (directUrl) {
+                const fileId = extractGDriveId(decodeURIComponent(directUrl));
+                if (fileId) {
+                    loadVideo(fileId, 'Stranger Things Episode', 'Enjoy your episode!');
+                    urlInput.value = decodeURIComponent(directUrl);
+                } else {
+                    showError('Invalid Google Drive URL in parameter');
+                }
+                return;
+            }
+
+            if (episodeId) {
+                try {
+                    const response = await fetch('datass.json');
+                    const data = await response.json();
+                    
+                    let foundEpisode = Object.values(data.seasons || {})
+                        .flatMap(season => season.episodes || [])
+                        .find(episode => episode.title === episodeId);
+
+                    if (foundEpisode) {
+                        const fileId = extractGDriveId(foundEpisode.link);
+                        if (fileId) {
+                            loadVideo(
+                                fileId,
+                                foundEpisode.title,
+                                foundEpisode.description || 'Experience the mystery and suspense of Stranger Things.'
+                            );
+                            document.getElementById('episodeDuration').textContent = foundEpisode.duration || '--:--';
+                            document.getElementById('episodeDate').textContent = foundEpisode.season || 'Season 1';
+                            urlInput.value = foundEpisode.link;
+                        } else {
+                            showError('Invalid video URL in episode data');
+                        }
+                    } else {
+                        showError('Episode not found in JSON file');
+                    }
+                } catch (error) {
+                    console.error('Error loading episode:', error);
+                }
+            }
+        }
+
+        // Enter key support
+        urlInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                loadVideoFromInput();
+            }
+        });
+
+        // Initialize
+        loadFromParams();
+    </script>
+</body>
+</html>
